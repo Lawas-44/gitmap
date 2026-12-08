@@ -6,10 +6,10 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
-from textual.widgets import Footer, Header, OptionList, Static
+from textual.widgets import Footer, Header, Input, OptionList, Static
 
 from gitmap.datos import (Archivo, Commit, Detalle, ErrorGit, git, leer_detalle,
-                          leer_diff, limpiar)
+                          leer_diff, leer_remotas, limpiar)
 from gitmap.grafo import COLORES, calcular, dibujar, linea_del_commit
 
 VERDE, ROJO, AMARILLO, GRIS = "#9ece6a", "#f7768e", "#e0af68", "#565f89"
@@ -61,7 +61,8 @@ def etiqueta(ref: str, color: str, remotas: set[str]) -> Text:
     return Text(f" {ref} ", f"#1a1b26 on {color}")
 
 
-def pintar_lista(commits: list[Commit], remotas: set[str] = frozenset()) -> list[Text]:
+def pintar_lista(commits: list[Commit], remotas: set[str] = frozenset(),
+                 con_hash: bool = False) -> list[Text]:
     """Un Text por commit: el trozo de grafo y, junto al ●, sus datos."""
     filas = calcular(commits)
     dibujos = [dibujar(fila) for fila in filas]
@@ -75,6 +76,8 @@ def pintar_lista(commits: list[Commit], remotas: set[str] = frozenset()) -> list
         if es_merge:
             linea.plain = linea.plain.replace("●", "◆")
         linea.append(" " * (ancho - linea.cell_len + 2))
+        if con_hash:
+            linea.append(commit.hash[:7] + " ", AMARILLO)
         for ref in commit.refs:
             if ref.endswith("/HEAD"):
                 continue
@@ -184,11 +187,20 @@ class GitMap(App):
     #archivos { height: auto; max-height: 35%; text-wrap: nowrap; text-overflow: ellipsis; }
     #cambios { height: 1fr; overflow-x: auto; }
     #diff { width: auto; min-width: 100%; }
+    #buscador { display: none; border: round $accent; }
     """
-    BINDINGS = [("q", "quit", "Salir"), Binding("tab", "focus_next", "Siguiente panel", priority=True)]
+    BINDINGS = [
+        ("q", "quit", "Salir"),
+        Binding("tab", "focus_next", "Siguiente panel", priority=True),
+        ("slash", "buscar", "Buscar"),
+        ("n", "siguiente", "Siguiente resultado"),
+        Binding("escape", "cerrar_busqueda", "Cerrar búsqueda", show=False),
+    ]
 
-    def __init__(self, repo: str, commits: list[Commit]):
+    def __init__(self, repo: str, commits: list[Commit], filtro: str = ""):
         super().__init__()
+        self.filtro = filtro
+        self.buscado = ""
         self.repo = repo
         self.commits = commits
         self.commit = commits[0]
@@ -201,8 +213,7 @@ class GitMap(App):
             return ""
 
     def compose(self) -> ComposeResult:
-        remotas = set(self._git("for-each-ref", "--format=%(refname:short)",
-                                "refs/remotes").split())
+        remotas = leer_remotas(self.repo)
         yield Header(icon="◆")
         with Horizontal():
             yield OptionList(*pintar_lista(self.commits, remotas), id="commits")
@@ -212,6 +223,8 @@ class GitMap(App):
                 yield OptionList(id="archivos")
                 with VerticalScroll(id="cambios"):
                     yield Static(id="diff")
+        yield Input(placeholder="mensaje, autor, rama o hash · Enter busca · Esc cierra",
+                    id="buscador")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -223,9 +236,40 @@ class GitMap(App):
                                  ("#archivos", "Archivos"), ("#cambios", "Cambios")):
             self.query_one(selector).border_title = titulo
         lista = self.query_one("#commits", OptionList)
-        lista.border_subtitle = f"{len(self.commits)} commits"
+        total = f"{len(self.commits)} commits"
+        lista.border_subtitle = Content(f"{total} · {self.filtro}" if self.filtro else total)
         lista.focus()
         lista.highlighted = 0
+
+    def action_buscar(self) -> None:
+        buscador = self.query_one("#buscador", Input)
+        buscador.display = True
+        buscador.focus()
+
+    def action_cerrar_busqueda(self) -> None:
+        self.query_one("#buscador", Input).display = False
+        self.query_one("#commits", OptionList).focus()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        self.buscado = event.value.strip().lower()
+        self.action_cerrar_busqueda()
+        self.saltar(desde=0)
+
+    def action_siguiente(self) -> None:
+        actual = self.query_one("#commits", OptionList).highlighted or 0
+        self.saltar(desde=actual + 1)
+
+    def saltar(self, desde: int) -> None:
+        if not self.buscado:
+            return
+        total = len(self.commits)
+        for paso in range(total):  # da la vuelta al llegar al final
+            i = (desde + paso) % total
+            c = self.commits[i]
+            if self.buscado in " ".join((c.hash, c.autor, c.asunto, *c.refs)).lower():
+                self.query_one("#commits", OptionList).highlighted = i
+                return
+        self.notify("Sin resultados", severity="warning")
 
     # shortcut: git se llama en el hilo de la interfaz; usar un worker si va lento
     def on_option_list_option_highlighted(self, event) -> None:

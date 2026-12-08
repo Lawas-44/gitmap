@@ -66,3 +66,16 @@ def test_fecha_en_espanol():
     assert en_espanol("2 months ago") == "hace 2 meses"
     assert en_espanol("1 year, 3 months ago") == "hace 1 año y 3 meses"
     assert en_espanol("hace 2 días") == "hace 2 días"
+
+
+def test_buscar_en_la_interfaz(repo):
+    async def probar():
+        app = GitMap(repo, leer_commits(repo))
+        async with app.run_test(size=(120, 30)) as pilot:
+            await pilot.press("slash", *"inicio", "enter")
+            lista = app.query_one("#commits", OptionList)
+            assert lista.highlighted == 3
+            await pilot.press("n")
+            assert lista.highlighted == 3
+
+    asyncio.run(probar())

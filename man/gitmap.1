@@ -1,0 +1,96 @@
+.TH GITMAP 1 "2026-12-08" "gitmap 0.2.0" "Comandos de usuario"
+.SH NOMBRE
+gitmap \- ver las ramas, commits y cambios de un repositorio git
+.SH SINOPSIS
+.B gitmap
+[\fIopciones\fR]
+[\fIcarpeta\fR]
+.SH DESCRIPCIÓN
+Sin opciones abre una interfaz con el grafo de ramas, los commits y los cambios de cada archivo.
+.I carpeta
+es el repositorio; por defecto, la carpeta actual.
+.B gitmap
+solo lee: nunca modifica el repositorio.
+.SH MODOS
+Imprimen en la terminal y terminan. Solo se puede usar uno.
+.TP
+.BR \-m ", " \-\-mapa
+Imprime el grafo de ramas y commits.
+.TP
+.BR \-\-ramas
+Tabla de ramas locales: último commit y cuántos faltan por unir a la rama actual.
+.TP
+.BR \-\-resumen
+Totales, commits por autor y archivos más modificados. Admite filtros.
+.TP
+.BI \-\-ver " commit"
+Muestra un commit con sus cambios. Acepta hash, rama o tag.
+.SH FILTROS
+Sirven para la interfaz, para \fB\-\-mapa\fR y para \fB\-\-resumen\fR.
+Se pueden combinar; se cumplen todos a la vez.
+Salvo con \fB\-\-rama\fR, el resultado se muestra como lista, sin líneas entre commits.
+.TP
+.BR \-b ", " \-\-buscar " \fItexto\fR"
+Texto en el mensaje del commit. No distingue mayúsculas.
+.TP
+.BR \-a ", " \-\-autor " \fInombre\fR"
+Nombre o correo del autor.
+.TP
+.BR \-c ", " \-\-codigo " \fItexto\fR"
+Commits que añaden o quitan ese texto en los archivos.
+.TP
+.BR \-f ", " \-\-archivo " \fIruta\fR"
+Commits que tocan ese archivo o carpeta.
+.TP
+.BR \-r ", " \-\-rama " \fIrama\fR"
+Solo la historia de esa rama o tag.
+.TP
+.BI \-\-desde " fecha" "\fR, \fP\-\-hasta " fecha
+Rango de fechas, por ejemplo \fB2026\-01\-31\fR o \fB"2 weeks ago"\fR.
+.TP
+.BR \-n ", " \-\-limite " \fIN\fR"
+Máximo de commits (500 por defecto). No afecta a \fB\-\-resumen\fR.
+.SH OTRAS OPCIONES
+.TP
+.B \-\-sin\-color
+Salida sin colores. También se respeta la variable \fBNO_COLOR\fR.
+.TP
+.BR \-V ", " \-\-version
+Muestra la versión.
+.TP
+.BR \-h ", " \-\-help
+Muestra la ayuda.
+.SH TECLAS
+.TP
+.B flechas
+Elegir commit o archivo.
+.TP
+.B Tab
+Cambiar de panel.
+.TP
+.B /
+Buscar por mensaje, autor, rama o hash sin ocultar el grafo.
+.TP
+.B n
+Siguiente resultado.
+.TP
+.B Esc
+Cerrar el buscador.
+.TP
+.B q
+Salir.
+.SH SÍMBOLOS
+● commit, ◆ merge, ★ rama actual, ⚑ tag, ☁ rama remota.
+.SH EJEMPLOS
+.nf
+gitmap
+gitmap ~/proyecto \-m \-n 30
+gitmap \-m \-a Ana \-\-desde "1 month ago"
+gitmap \-b login
+gitmap \-\-ver v1.0
+gitmap \-m | less \-R
+.fi
+.SH ESTADO DE SALIDA
+0 si todo va bien, 1 si hay un error o ningún commit coincide, 2 si las opciones son incorrectas.
+.SH VÉASE TAMBIÉN
+.BR git\-log (1)

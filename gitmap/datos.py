@@ -27,12 +27,36 @@ _CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f]")
 def limpiar(texto: str) -> str:
   return _CONTROL.sub("", texto.replace("\t", "    "))
   
-def leer_commits(repo: str, limite: int = 500) -> list[Commit]:
+def resolver(repo: str, ref: str) -> str:
+  """Rama, tag o hash -> hash. --end-of-options: "--output=x" no cuela como opción."""
+  try:
+    return git(repo, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").strip()
+  except ErrorGit:
+    raise ErrorGit(f"no existe la rama, tag o commit: {limpiar(ref)}") from None
+
+def argumentos_log(repo: str, rama=None, buscar=None, autor=None, codigo=None,
+                   desde=None, hasta=None, archivo=None) -> list[str]:
+  # los valores van pegados a su opción (--grep=x), así nunca se leen como otra opción
+  args = ["--no-color", "--no-show-signature", "--no-ext-diff", "--no-textconv",
+          "--regexp-ignore-case", "--fixed-strings"]
+  for opcion, valor in (("--grep=", buscar), ("--author=", autor), ("-S", codigo),
+                        ("--since=", desde), ("--until=", hasta)):
+    if valor:
+      args.append(opcion + valor)
+  args += [resolver(repo, rama)] if rama else ["--exclude=refs/stash", "--all"]
+  args.append("--")
+  if archivo:
+    args.append(archivo)
+  return args
+
+def leer_commits(repo: str, limite: int = 500, **filtros) -> list[Commit]:
   salida = git(
-    repo, "log", "-z", "--exclude=refs/stash", "--all", "--topo-order",
-    "--no-color", "--no-show-signature", f"-n{limite}",
+    repo, "log", "-z", "--topo-order", f"-n{limite}",
     "--format=%H%x1f%P%x1f%an%x1f%ar%x1f%D%x1f%s",
+    *argumentos_log(repo, **filtros),
   )
+  # al filtrar faltan padres y las líneas del grafo mentirían: lista plana
+  plano = any(valor for nombre, valor in filtros.items() if nombre != "rama")
   commits = []
   for registro in salida.split("\0"):
     if not registro:
@@ -40,13 +64,17 @@ def leer_commits(repo: str, limite: int = 500) -> list[Commit]:
     hash, padres, autor, fecha, refs, asunto = registro.split("\x1f")
     commits.append(Commit(
       hash=hash,
-      padres=tuple(padres.split()),
+      padres=() if plano else tuple(padres.split()),
       autor=limpiar(autor),
       fecha=fecha,
       refs=tuple(limpiar(r) for r in refs.split(", ") if r),
       asunto=limpiar(asunto),
       ))
   return commits
+
+def leer_remotas(repo: str) -> set[str]:
+  return set(limpiar(git(repo, "for-each-ref", "--format=%(refname:short)",
+                         "refs/remotes")).split())
 
 @dataclass(frozen=True)
 class Archivo:
