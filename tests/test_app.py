@@ -4,7 +4,7 @@ from pathlib import Path
 
 from textual.widgets import OptionList, Static
 
-from gitmap.app import GitMap, barra
+from gitmap.app import GitMap, barra, en_espanol, pintar_diff
 from gitmap.datos import leer_commits
 
 
@@ -51,3 +51,18 @@ def test_menu_cambia_el_diff(repo):
             assert "+segundo" not in str(diff.render())
 
     asyncio.run(probar())
+
+
+def test_diff_numera_y_no_confunde_cabeceras():
+    texto = pintar_diff("diff --git a/x b/x\n--- a/x\n+++ b/x\n"
+                        "@@ -3,2 +3,2 @@\n--- viejo\n+++ nuevo\n igual").plain
+    assert "   3      │--- viejo" in texto
+    assert "        3 │+++ nuevo" in texto
+    assert "a/x" not in texto
+
+
+def test_fecha_en_espanol():
+    assert en_espanol("1 hour ago") == "hace 1 hora"
+    assert en_espanol("2 months ago") == "hace 2 meses"
+    assert en_espanol("1 year, 3 months ago") == "hace 1 año y 3 meses"
+    assert en_espanol("hace 2 días") == "hace 2 días"

@@ -4,7 +4,7 @@ from rich.text import Text
 
 from gitmap.datos import Commit
 
-COLORES = ["cyan", "magenta", "green", "yellow", "blue", "red"]
+COLORES = ["#7aa2f7", "#bb9af7", "#9ece6a", "#e0af68", "#7dcfff", "#f7768e"]
 
 
 @dataclass(frozen=True)
