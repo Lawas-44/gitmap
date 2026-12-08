@@ -1,4 +1,6 @@
 import asyncio
+import subprocess
+from pathlib import Path
 
 from textual.widgets import OptionList, Static
 
@@ -14,7 +16,7 @@ def test_lista_flechas_y_detalle(repo):
             assert lista.option_count == 4
             assert lista.highlighted == 0
             await pilot.pause()
-            assert "Merge login" in str(app.query_one("#detalle", Static).render())
+            assert "Merge login" in str(app.query_one("#mensaje", Static).render())
             await pilot.press("down")
             assert lista.highlighted == 1
 
@@ -25,3 +27,27 @@ def test_barra():
     assert barra(12, 3, 15).plain == "█" * 10
     assert barra(0, 0, 15).plain == "░" * 10
     assert barra(1, 0, 1000).plain == "█" + "░" * 9
+
+
+def test_menu_cambia_el_diff(repo):
+    (Path(repo) / "uno.txt").write_text("primero\n")
+    (Path(repo) / "dos.txt").write_text("segundo\n")
+    for args in (["add", "."], ["-c", "user.name=Ana", "-c",
+                 "user.email=ana@example.com", "commit", "-m", "dos archivos"]):
+        subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+
+    async def probar():
+        app = GitMap(repo, leer_commits(repo))
+        async with app.run_test(size=(120, 30)) as pilot:
+            await pilot.pause()
+            menu = app.query_one("#archivos", OptionList)
+            diff = app.query_one("#diff", Static)
+            assert menu.option_count == 2
+            assert "+segundo" in str(diff.render())
+            menu.focus()
+            await pilot.press("down")
+            await pilot.pause()
+            assert "+primero" in str(diff.render())
+            assert "+segundo" not in str(diff.render())
+
+    asyncio.run(probar())

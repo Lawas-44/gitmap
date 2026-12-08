@@ -50,29 +50,29 @@ def leer_commits(repo: str, limite: int = 500) -> list[Commit]:
 
 @dataclass(frozen=True)
 class Archivo:
-  ruta: str
+  ruta: str            # limpia, para mostrar
   mas: int | None      # None si es binario
   menos: int | None
+  original: str        # tal cual la da git, para volver a pedírsela
 
 @dataclass(frozen=True)
 class Detalle:
   mensaje: str
   archivos: tuple[Archivo, ...]
-  diff: str
 
-def leer_detalle(repo: str, hash: str, max_lineas: int = 2000) -> Detalle:
-  def show(*args):
-    # --no-ext-diff y --no-textconv: un repo ajeno no puede ejecutar programas
-    return git(
-      repo, "show", "--no-color", "--no-show-signature", "--no-renames",
-      "--no-ext-diff", "--no-textconv", "--diff-merges=first-parent",
-      *args, hash,
-    )
+def _show(repo: str, hash: str, *args: str, rutas: tuple[str, ...] = ()) -> str:
+  # --no-ext-diff y --no-textconv: un repo ajeno no puede ejecutar programas
+  return git(
+    repo, "show", "--no-color", "--no-show-signature", "--no-renames",
+    "--no-ext-diff", "--no-textconv", "--diff-merges=first-parent",
+    *args, hash, "--", *rutas,
+  )
 
+def leer_detalle(repo: str, hash: str) -> Detalle:
   mensaje = git(repo, "show", "-s", "--no-show-signature", "--format=%B", hash)
 
   archivos = []
-  for registro in show("--format=", "--numstat", "-z").split("\0"):
+  for registro in _show(repo, hash, "--format=", "--numstat", "-z").split("\0"):
     registro = registro.strip("\n")
     if not registro:
       continue
@@ -81,9 +81,14 @@ def leer_detalle(repo: str, hash: str, max_lineas: int = 2000) -> Detalle:
       ruta=limpiar(ruta),
       mas=None if mas == "-" else int(mas),
       menos=None if menos == "-" else int(menos),
+      original=ruta,
     ))
+  return Detalle(limpiar(mensaje).strip(), tuple(archivos))
 
-  lineas = limpiar(show("--format=", "--patch")).strip("\n").split("\n")
+def leer_diff(repo: str, hash: str, ruta: str, max_lineas: int = 2000) -> str:
+  # top: la ruta parte de la raíz del repo; literal: un * en el nombre no es comodín
+  salida = _show(repo, hash, "--format=", "--patch", rutas=(f":(top,literal){ruta}",))
+  lineas = limpiar(salida).strip("\n").split("\n")
   if len(lineas) > max_lineas:
     lineas = lineas[:max_lineas] + [f"… diff cortado a {max_lineas} líneas"]
-  return Detalle(limpiar(mensaje).strip(), tuple(archivos), "\n".join(lineas))
+  return "\n".join(lineas)

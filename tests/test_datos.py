@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from gitmap.datos import ErrorGit, leer_commits, leer_detalle, limpiar
+from gitmap.datos import ErrorGit, leer_commits, leer_detalle, leer_diff, limpiar
 
 
 def test_lee_commits_y_padres(repo):
@@ -33,13 +33,13 @@ def test_merge_muestra_cambios(repo):
     merge = leer_commits(repo)[0]
     detalle = leer_detalle(repo, merge.hash)
     assert [(a.ruta, a.mas, a.menos) for a in detalle.archivos] == [("b.txt", 1, 0)]
-    assert "+clave" in detalle.diff
+    assert "+clave" in leer_diff(repo, merge.hash, "b.txt")
 
 
 def test_diff_enorme_se_corta(repo):
-    detalle = leer_detalle(repo, leer_commits(repo)[0].hash, max_lineas=2)
-    assert detalle.diff.splitlines()[-1] == "… diff cortado a 2 líneas"
-    assert len(detalle.diff.splitlines()) == 3
+    diff = leer_diff(repo, leer_commits(repo)[0].hash, "b.txt", max_lineas=2)
+    assert diff.splitlines()[-1] == "… diff cortado a 2 líneas"
+    assert len(diff.splitlines()) == 3
 
 
 def test_binario_y_no_utf8(repo):
@@ -51,4 +51,16 @@ def test_binario_y_no_utf8(repo):
     detalle = leer_detalle(repo, leer_commits(repo)[0].hash)
     binario = next(a for a in detalle.archivos if a.ruta == "x.bin")
     assert (binario.mas, binario.menos) == (None, None)
-    assert "a\ufffdo" in detalle.diff
+    assert "a\ufffdo" in leer_diff(repo, leer_commits(repo)[0].hash, "latin.txt")
+
+
+def test_diff_de_un_solo_archivo_desde_subcarpeta(repo):
+    sub = Path(repo) / "sub"
+    sub.mkdir()
+    (sub / "a*.txt").write_text("estrella\n")
+    (sub / "ab.txt").write_text("otro\n")
+    for args in (["add", "."], ["-c", "user.name=Ana", "-c",
+                 "user.email=ana@example.com", "commit", "-m", "sub"]):
+        subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+    diff = leer_diff(str(sub), leer_commits(repo)[0].hash, "sub/a*.txt")
+    assert "+estrella" in diff and "+otro" not in diff
