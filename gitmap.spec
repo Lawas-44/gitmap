@@ -20,8 +20,8 @@ Requires:       git-core >= 2.31
 gitmap shows a git repository at a glance without leaving the terminal: a
 colored graph of branches, merges and tags, the changes of every commit file
 by file, and search by message, author, code, path or date. It also has
-non-interactive modes that print the branch map, unmerged branches and
-repository statistics.
+non-interactive modes that print the branch map, the branches that are not
+merged yet and repository statistics.
 
 gitmap is read-only: it never modifies the repository, and it does not run
 external diff drivers, text converters or other programs configured by the
