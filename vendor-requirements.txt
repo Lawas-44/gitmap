@@ -1,0 +1,11 @@
+# Librerías que se incluyen dentro del paquete RPM para Rocky/RHEL/AlmaLinux,
+# donde textual no está en los repositorios. En Fedora se usan las del sistema.
+textual==8.2.8
+rich==15.0.0
+markdown-it-py==4.3.0
+mdit-py-plugins==0.7.0
+mdurl==0.1.2
+linkify-it-py==2.2.0
+platformdirs==4.14.10
+pygments==2.21.0
+typing-extensions==4.16.0

@@ -15,7 +15,7 @@
 
 Necesitas git 2.31+.
 
-**Fedora** (43 o posterior):
+**Fedora** (43 o posterior), **Rocky Linux, AlmaLinux y RHEL** (9 y 10):
 
 ```bash
 sudo dnf copr enable lawas44/gitmap
