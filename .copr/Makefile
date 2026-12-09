@@ -1,6 +1,8 @@
 # COPR ejecuta: make -f .copr/Makefile srpm outdir=<carpeta> spec=<archivo .spec>
+# Usa siempre packaging/copr/gitmap.spec (el de la raíz es el de Fedora oficial).
 TOP     := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
-VERSION := $(shell sed -n 's/^Version:[[:space:]]*//p' $(TOP)/gitmap.spec)
+SPEC    := $(TOP)/packaging/copr/gitmap.spec
+VERSION := $(shell sed -n 's/^Version:[[:space:]]*//p' $(SPEC))
 TMP     := $(shell mktemp -d)
 
 srpm:
@@ -12,4 +14,4 @@ srpm:
 		--python-version 3.12 --implementation py --abi none --platform any \
 		-r $(TOP)/vendor-requirements.txt -d $(TMP)/vendor
 	tar -czf $(TMP)/gitmap-vendor-$(VERSION).tar.gz -C $(TMP) vendor
-	rpmbuild -bs --define "_sourcedir $(TMP)" --define "_srcrpmdir $(outdir)" $(TOP)/gitmap.spec
+	rpmbuild -bs --define "_sourcedir $(TMP)" --define "_srcrpmdir $(outdir)" $(SPEC)

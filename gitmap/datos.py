@@ -1,4 +1,4 @@
-import re, subprocess
+import os, re, subprocess
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
@@ -13,16 +13,28 @@ class Commit:
 class ErrorGit(Exception):
   pass
 
+# git se lanza siempre en modo de solo lectura y sin poder ejecutar programas
+# configurados por el repositorio (un repo descargado puede traer su .git/config):
+#   --no-optional-locks  no reescribe el índice ni deja archivos .lock
+#   core.fsmonitor=false no lanza el "monitor" que indique la configuración
+#   GIT_TERMINAL_PROMPT=0 nunca se queda esperando una contraseña
+_GIT = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false"]
+_ENTORNO = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+
 def git(repo: str, *args: str) -> str:
   resultado = subprocess.run(
-    ["git", "-C", repo, *args],
-    capture_output=True, encoding="utf-8", errors="replace"
+    [*_GIT, "-C", repo, *args],
+    capture_output=True, encoding="utf-8", errors="replace",
+    env=_ENTORNO, stdin=subprocess.DEVNULL,
   )
   if resultado.returncode != 0:
     raise ErrorGit(resultado.stderr)
   return resultado.stdout
 
-_CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f]")
+# caracteres de control (secuencias de escape de la terminal) y los que invierten
+# la dirección del texto ("Trojan Source"): un asunto o un nombre de archivo
+# no puede cambiar lo que se ve en pantalla
+_CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 def limpiar(texto: str) -> str:
   return _CONTROL.sub("", texto.replace("\t", "    "))
@@ -113,10 +125,12 @@ def leer_detalle(repo: str, hash: str) -> Detalle:
     ))
   return Detalle(limpiar(mensaje).strip(), tuple(archivos))
 
-def leer_diff(repo: str, hash: str, ruta: str, max_lineas: int = 2000) -> str:
+def leer_diff(repo: str, hash: str, ruta: str, max_lineas: int = 2000,
+              max_ancho: int = 1000) -> str:
   # top: la ruta parte de la raíz del repo; literal: un * en el nombre no es comodín
   salida = _show(repo, hash, "--format=", "--patch", rutas=(f":(top,literal){ruta}",))
   lineas = limpiar(salida).strip("\n").split("\n")
   if len(lineas) > max_lineas:
     lineas = lineas[:max_lineas] + [f"… diff cortado a {max_lineas} líneas"]
-  return "\n".join(lineas)
+  # una línea gigante (un .js minificado) no puede agotar la memoria al pintarla
+  return "\n".join(l if len(l) <= max_ancho else l[:max_ancho] + " …" for l in lineas)

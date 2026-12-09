@@ -51,7 +51,7 @@ def ramas(consola: Console, repo: str) -> None:
             continue
         actual, ref, autor, fecha, asunto = linea.split("\x1f", 4)
         try:
-            pendientes = int(git(repo, "rev-list", "--count", f"HEAD..{ref}"))
+            pendientes = int(git(repo, "rev-list", "--count", "--end-of-options", f"HEAD..{ref}"))
         except ErrorGit:
             pendientes = None
         if actual == "*":

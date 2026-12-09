@@ -64,3 +64,51 @@ def test_diff_de_un_solo_archivo_desde_subcarpeta(repo):
         subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
     diff = leer_diff(str(sub), leer_commits(repo)[0].hash, "sub/a*.txt")
     assert "+estrella" in diff and "+otro" not in diff
+
+
+def test_limpiar_quita_caracteres_que_invierten_el_texto():
+    # "Trojan Source": U+202E da la vuelta a lo que se ve en pantalla
+    assert limpiar("ok‮txt.exe⁦x⁩") == "oktxt.exex"
+
+
+def test_linea_enorme_se_recorta(repo):
+    (Path(repo) / "min.js").write_text("x" * 50_000 + "\n")
+    for args in (["add", "."], ["-c", "user.name=Ana", "-c",
+                 "user.email=ana@example.com", "commit", "-m", "minificado"]):
+        subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+    diff = leer_diff(repo, leer_commits(repo)[0].hash, "min.js")
+    assert max(map(len, diff.splitlines())) <= 1002
+    assert diff.rstrip().endswith("…")
+
+
+def test_config_del_repo_no_ejecuta_programas(repo, tmp_path):
+    # un repo descargado puede traer en .git/config programas que git lanzaría
+    marca = tmp_path / "ejecutado"
+    script = tmp_path / "malo.sh"
+    script.write_text(f"#!/bin/sh\ntouch {marca}\n")
+    script.chmod(0o755)
+    for clave, valor in (("core.fsmonitor", str(script)),
+                         ("diff.external", str(script)),
+                         ("core.pager", str(script)),
+                         ("gpg.program", str(script)),
+                         ("log.showSignature", "true")):
+        subprocess.run(["git", "-C", repo, "config", clave, valor], check=True)
+    from gitmap.__main__ import main
+    commits = leer_commits(repo)
+    for commit in commits:
+        for archivo in leer_detalle(repo, commit.hash).archivos:
+            leer_diff(repo, commit.hash, archivo.original)
+    for args in (["-m"], ["--ramas"], ["--resumen"], ["--ver", "HEAD"]):
+        main([repo, *args])
+    assert not marca.exists()
+
+
+def test_no_deja_bloqueos_ni_toca_el_indice(repo):
+    indice = Path(repo) / ".git" / "index"
+    antes = indice.stat().st_mtime_ns
+    (Path(repo) / "a.txt").touch()  # obliga a git a querer refrescar el índice
+    from gitmap.__main__ import main
+    for args in (["-m"], ["--ramas"], ["--resumen"], ["--ver", "HEAD"]):
+        main([repo, *args])
+    assert indice.stat().st_mtime_ns == antes
+    assert not list((Path(repo) / ".git").glob("*.lock"))

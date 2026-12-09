@@ -4,11 +4,26 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gitmap"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["textual"]
+description = "Entiende un repositorio de git de un vistazo, sin salir de la terminal"
+readme = "README.md"
+authors = [{ name = "Luis Cornejo Cobos" }]
+keywords = ["git", "tui", "terminal"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Version Control :: Git",
+]
+# gitmap importa rich directamente, así que es dependencia propia
+dependencies = ["textual>=4.0", "rich>=13.0"]
+
+[project.urls]
+Homepage = "https://github.com/Lawas-44/gitmap"
+Issues = "https://github.com/Lawas-44/gitmap/issues"
 
 [project.scripts]
 gitmap = "gitmap.__main__:main"

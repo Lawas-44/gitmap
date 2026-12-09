@@ -69,7 +69,7 @@ def pintar_lista(commits: list[Commit], remotas: set[str] = frozenset(),
     ancho = max(linea.cell_len for dibujo in dibujos for linea in dibujo)
 
     opciones = []
-    for fila, dibujo in zip(filas, dibujos):
+    for fila, dibujo in zip(filas, dibujos, strict=True):
         commit = fila.commit
         es_merge = len(commit.padres) > 1
         linea = dibujo[linea_del_commit(fila)]
@@ -231,7 +231,7 @@ class GitMap(App):
         self.theme = "tokyo-night"
         nombre = Path(self._git("rev-parse", "--show-toplevel") or self.repo).name
         rama = self._git("branch", "--show-current") or "HEAD suelto"
-        self.sub_title = f"{nombre} · rama {rama}"
+        self.sub_title = limpiar(f"{nombre} · rama {rama}")
         for selector, titulo in (("#commits", "Historial"), ("#cabecera", "Commit"),
                                  ("#archivos", "Archivos"), ("#cambios", "Cambios")):
             self.query_one(selector).border_title = titulo
@@ -289,7 +289,7 @@ class GitMap(App):
             detalle = leer_detalle(self.repo, commit.hash)
         except ErrorGit as error:
             self.query_one("#mensaje", Static).update(
-                Text(f"No se pudo leer el commit: {error}", ROJO))
+                Text(f"No se pudo leer el commit: {limpiar(str(error))}", ROJO))
             return
         self.archivos = detalle.archivos
         self.query_one("#mensaje", Static).update(pintar_cabecera(commit, detalle))
@@ -307,7 +307,7 @@ class GitMap(App):
         try:
             texto = pintar_diff(leer_diff(self.repo, self.commit.hash, archivo.original))
         except ErrorGit as error:
-            texto = Text(f"No se pudo leer el archivo: {error}", ROJO)
+            texto = Text(f"No se pudo leer el archivo: {limpiar(str(error))}", ROJO)
         cambios = self.query_one("#cambios", VerticalScroll)
         # Content: un nombre con [corchetes] no se interpreta como formato
         cambios.border_title = Content(archivo.ruta)

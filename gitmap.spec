@@ -1,111 +1,53 @@
-# En Fedora se usan los paquetes del sistema (python3-textual).
-# En Rocky / RHEL / AlmaLinux textual no existe, así que se incluye
-# dentro del paquete, en /usr/share/gitmap/lib, junto con sus dependencias.
-%if 0%{?rhel}
-%global bundled 1
-%if 0%{?rhel} == 9
-%global pyname python3.12
-%global pybin  /usr/bin/python3.12
-%else
-%global pyname python3
-%global pybin  /usr/bin/python3
-%endif
-%global libdir_gitmap %{_datadir}/%{name}/lib
-# El código incluido no se compila a .pyc ni genera dependencias automáticas
-%global __brp_python_bytecompile %{nil}
-%global _python_bytecompile_extra 0
-%global __requires_exclude_from ^%{libdir_gitmap}/.*$
-%global __provides_exclude_from ^%{libdir_gitmap}/.*$
-%endif
-
 Name:           gitmap
-Version:        0.2.0
-Release:        2%{?dist}
-Summary:        Ver las ramas, commits y cambios de un repositorio git en la terminal
+Version:        0.3.0
+Release:        %autorelease
+Summary:        Terminal viewer for the branches, commits and changes of a git repository
 
 License:        MIT
 URL:            https://github.com/Lawas-44/gitmap
-Source0:        %{name}-%{version}.tar.gz
-# Ruedas (wheels) de textual y sus dependencias, ver vendor-requirements.txt
-Source1:        %{name}-vendor-%{version}.tar.gz
+Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildArch:      noarch
-Requires:       git-core >= 2.31
 
-%if 0%{?bundled}
-BuildRequires:  %{pyname}
-BuildRequires:  %{pyname}-pip
-Requires:       %{pyname}
-Provides:       bundled(python3dist(textual)) = 8.2.8
-Provides:       bundled(python3dist(rich)) = 15.0.0
-%else
 BuildRequires:  python3-devel
+# tests
 BuildRequires:  python3-pytest
 BuildRequires:  git-core
-%endif
+
+Requires:       git-core >= 2.31
 
 %description
-gitmap muestra un repositorio de git de un vistazo sin salir de la terminal:
-grafo de ramas, merges y tags con colores, los cambios de cada commit archivo
-por archivo y búsqueda por mensaje, autor, código, archivo o fecha.
-Es de solo lectura: nunca modifica el repositorio.
+gitmap shows a git repository at a glance without leaving the terminal: a
+colored graph of branches, merges and tags, the changes of every commit file
+by file, and search by message, author, code, path or date. It also has
+non-interactive modes that print the branch map, unmerged branches and
+repository statistics.
+
+gitmap is read-only: it never modifies the repository, and it does not run
+external diff drivers, text converters or other programs configured by the
+repository. The user interface is in Spanish.
 
 %prep
-%autosetup -n %{name}-%{version} -a 1
+%autosetup -p1
 
-%if ! 0%{?bundled}
 %generate_buildrequires
 %pyproject_buildrequires
-%endif
 
 %build
-%if ! 0%{?bundled}
 %pyproject_wheel
-%endif
 
 %install
-%if 0%{?bundled}
-%{pybin} -m pip install --no-index --find-links vendor --no-compile \
-    --disable-pip-version-check --target %{buildroot}%{libdir_gitmap} \
-    -r vendor-requirements.txt
-rm -rf %{buildroot}%{libdir_gitmap}/bin
-find %{buildroot}%{libdir_gitmap} -name direct_url.json -delete
-cp -a gitmap %{buildroot}%{libdir_gitmap}/
-install -d %{buildroot}%{_bindir}
-cat > %{buildroot}%{_bindir}/gitmap <<'LAUNCHER'
-#!/bin/sh
-PYTHONPATH=%{libdir_gitmap} exec %{pybin} -s -m gitmap "$@"
-LAUNCHER
-chmod 0755 %{buildroot}%{_bindir}/gitmap
-install -Dpm 0644 man/gitmap.1 %{buildroot}%{_mandir}/man1/gitmap.1
-%else
 %pyproject_install
 %pyproject_save_files -l gitmap
-%endif
 
 %check
-%if 0%{?bundled}
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=%{buildroot}%{libdir_gitmap} %{pybin} -s -c "import gitmap.app, gitmap.__main__"
-%else
 %pyproject_check_import
-%pytest
-%endif
+%pytest -v
 
-%if 0%{?bundled}
-%files
-%license LICENSE
-%{libdir_gitmap}/
-%dir %{_datadir}/%{name}
-%else
 %files -f %{pyproject_files}
-%endif
 %doc README.md
 %{_bindir}/gitmap
 %{_mandir}/man1/gitmap.1*
 
 %changelog
-* Wed Dec 09 2026 Lawas-44 - 0.2.0-2
-- Soporte para Rocky Linux / RHEL / AlmaLinux 9 y 10 (textual incluido)
-
-* Wed Dec 09 2026 Lawas-44 - 0.2.0-1
-- Primer paquete RPM
+%autochangelog
