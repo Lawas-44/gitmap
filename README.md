@@ -18,7 +18,7 @@ Necesitas git 2.31+.
 **Fedora** (43 o posterior):
 
 ```bash
-sudo dnf copr enable lawas-44/gitmap
+sudo dnf copr enable lawas44/gitmap
 sudo dnf install gitmap
 ```
 
