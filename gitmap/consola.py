@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Lawas-44
+# SPDX-License-Identifier: MIT
 """Modos que imprimen en la terminal sin abrir la interfaz."""
 from collections import Counter
 

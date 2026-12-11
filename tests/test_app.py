@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Lawas-44
+# SPDX-License-Identifier: MIT
 import asyncio
 import subprocess
 from pathlib import Path

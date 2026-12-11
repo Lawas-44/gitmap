@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Lawas-44
+# SPDX-License-Identifier: MIT
 from gitmap.datos import Commit
 from gitmap.grafo import calcular, dibujar, linea_del_commit
 

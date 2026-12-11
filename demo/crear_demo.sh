@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Lawas-44
+# SPDX-License-Identifier: MIT
 # Crea un repositorio de mentira con ramas, merges y tags para probar gitmap.
 set -euo pipefail
 

@@ -1,5 +1,5 @@
 Name:           gitmap
-Version:        0.3.0
+Version:        0.3.1
 Release:        %autorelease
 Summary:        Terminal viewer for the branches, commits and changes of a git repository
 

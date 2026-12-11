@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Lawas-44
+# SPDX-License-Identifier: MIT
 import os, re, subprocess
 from dataclasses import dataclass
 

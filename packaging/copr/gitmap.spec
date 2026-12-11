@@ -20,7 +20,7 @@
 %endif
 
 Name:           gitmap
-Version:        0.3.0
+Version:        0.3.1
 Release:        1%{?dist}
 Summary:        Ver las ramas, commits y cambios de un repositorio git en la terminal
 
@@ -105,6 +105,9 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=%{buildroot}%{libdir_gitmap} %{pybin} -s -c
 %{_mandir}/man1/gitmap.1*
 
 %changelog
+* Fri Dec 11 2026 Lawas-44 - 0.3.1-1
+- Cabeceras SPDX de licencia en el código (sugerencia de la revisión de Fedora)
+
 * Wed Dec 09 2026 Lawas-44 - 0.3.0-1
 - Endurecimiento de seguridad; spec de Fedora separado en gitmap.spec
 
